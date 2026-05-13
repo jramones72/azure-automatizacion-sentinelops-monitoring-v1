@@ -1,0 +1,39 @@
+# =============================================================
+# SentinelOps — terraform.tfvars.example
+# Copia a terraform.tfvars y rellena los valores reales.
+# No versionar terraform.tfvars (ver .gitignore).
+# =============================================================
+
+# --- INFRAESTRUCTURA EXISTENTE ---
+existing_resource_group_name = "rg-mercately-prod"
+existing_vnet_name           = "vnet-mercately-prod"
+existing_subnet_data_name    = "snet-data-prod"
+
+# --- CONFIGURACIÓN GLOBAL ---
+location    = "eastus"
+admin_email = "it-alerts@mercately.com"
+
+tags = {
+  Cliente       = "Mercately"
+  Environment   = "prd"
+  CostCenter    = "IT-Infrastructure-001"
+  Department    = "Engineering-Cloud"
+  Project       = "SentinelOps-Observability"
+  ManagedBy     = "Terraform"
+  DeploymentDay = "2026-05-12"
+  BillingModel  = "PayAsYouGo"
+  Criticality   = "High"
+}
+
+# --- AZURE AD / SUSCRIPCIÓN ---
+tenant_id         = "00000000-0000-0000-0000-000000000000"
+subscription_id   = "00000000-0000-0000-0000-000000000000"
+
+# --- SSH (VMs creadas por Terraform) ---
+# ssh_public_key = "ssh-rsa AAAAB3..."
+
+# --- NOTIFICACIONES (también se guardan en Key Vault vía Terraform) ---
+# telegram_bot_token      = "..."
+# slack_webhook_url       = "https://hooks.slack.com/..."
+# gmail_smtp_user         = "alertas@mercately.com"
+# gmail_smtp_app_password = "xxxx xxxx xxxx xxxx"

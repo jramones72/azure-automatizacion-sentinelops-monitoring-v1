@@ -1,0 +1,82 @@
+# ================================================================
+# Ejemplo de configuración para backend remoto de Terraform
+# Copiar este archivo como backend.hcl y completar con tus valores
+# ================================================================
+
+# Resource Group donde está el Storage Account
+resource_group_name  = "rg-terraform-state-eastus"
+
+# Nombre del Storage Account (debe ser único globalmente)
+# Sugerencia: sttfstate{primeros_8_chars_del_subscription_id}
+storage_account_name = "sttfstatea1b2c3d4"
+
+# Container dentro del Storage Account
+container_name       = "terraform-state"
+
+# Clave para el estado de este entorno
+key                  = "sentinelops/prod.terraform.tfstate"
+
+# Usar autenticación Azure AD (recomendado para seguridad)
+use_azuread_auth     = true
+
+# Habilitar snapshots para recuperación ante desastres
+snapshot             = true
+
+# ================================================================
+# INSTRUCCIONES DE USO:
+# 1. Copiar este archivo: cp backend.hcl.example backend.hcl
+# 2. Editar backend.hcl con tus valores reales
+# 3. Inicializar Terraform con: terraform init -backend-config=backend.hcl
+# ================================================================
+
+# ================================================================
+# SCRIPT PARA CREAR EL BACKEND (ejecutar una vez):
+# ================================================================
+# #!/bin/bash
+# 
+# # Variables
+# SUBSCRIPTION_ID="tu-subscription-id"
+# REGION="eastus"
+# STORAGE_ACCOUNT_NAME="sttfstate$(echo $SUBSCRIPTION_ID | cut -c1-8 | tr '[:upper:]' '[:lower:]')"
+# 
+# # Crear Resource Group
+# az group create \
+#   --name "rg-terraform-state-$REGION" \
+#   --location "$REGION" \
+#   --tags "purpose=terraform-state" "project=sentinelops"
+# 
+# # Crear Storage Account
+# az storage account create \
+#   --name "$STORAGE_ACCOUNT_NAME" \
+#   --resource-group "rg-terraform-state-$REGION" \
+#   --location "$REGION" \
+#   --sku Standard_LRS \
+#   --kind StorageV2 \
+#   --enable-hierarchical-namespace false \
+#   --min-tls-version TLS1_2 \
+#   --allow-blob-public-access false \
+#   --tags "purpose=terraform-state" "project=sentinelops"
+# 
+# # Crear Container
+# az storage container create \
+#   --name "terraform-state" \
+#   --account-name "$STORAGE_ACCOUNT_NAME" \
+#   --auth-mode login
+# 
+# # Habilitar versionado de blobs (para recuperación)
+# az storage account blob-service-properties update \
+#   --account-name "$STORAGE_ACCOUNT_NAME" \
+#   --resource-group "rg-terraform-state-$REGION" \
+#   --enable-versioning true
+# 
+# # Habilitar soft delete (protección contra borrado accidental)
+# az storage account blob-service-properties update \
+#   --account-name "$STORAGE_ACCOUNT_NAME" \
+#   --resource-group "rg-terraform-state-$REGION" \
+#   --enable-delete-retention true \
+#   --delete-retention-days 30
+# 
+# echo "Backend creado exitosamente!"
+# echo "Storage Account: $STORAGE_ACCOUNT_NAME"
+# echo "Container: terraform-state"
+# ================================================================

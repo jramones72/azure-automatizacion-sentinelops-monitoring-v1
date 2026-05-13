@@ -1,0 +1,16 @@
+# ES: Configuración liviana para el origen | EN: Lightweight edge configuration
+sources:
+  rails_logs:
+    type: "file"
+    include: ["/var/log/rails/*.log"]
+    multiline:
+      start_pattern: '^\[\d{4}-\d{2}-\d{2}'
+      mode: "halt_before"
+      condition_pattern: '^\[\d{4}-\d{2}-\d{2}'
+
+sinks:
+  to_aggregator:
+    type: "vector"
+    inputs: ["rails_logs"]
+    address: "aggregator-internal:6000"
+    version: "2"

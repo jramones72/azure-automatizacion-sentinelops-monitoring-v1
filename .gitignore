@@ -1,0 +1,35 @@
+# ========================
+# Terraform
+# ========================
+**/.terraform/
+**/.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+crash.log
+validation_report_*.log
+
+# ========================
+# Inventario y Outputs
+# ========================
+inventory/outputs/
+
+# ========================
+# Credenciales y Secretos
+# ========================
+*.pem
+*.key
+*.env
+.env
+
+# ========================
+# Sistema Operativo
+# ========================
+.DS_Store
+Thumbs.db

@@ -1,0 +1,41 @@
+sources:
+  azure_eventhub:
+    type: "azure_event_hubs"
+    connection_string: "${EVENTHUB_CONNECTION_STRING}"
+    group_id: "vector-aggregator"
+
+transforms:
+  ruby_parser:
+    type: "remap"
+    inputs: ["azure_eventhub"]
+    source: |
+      # 1. Intentar parsear JSON nativo
+      structured, err = parse_json(.message)
+      if err == null {
+        . = structured
+      } else {
+        # 2. Parseo de log plano (fallback)
+        parsed = parse_regex(.message, r'^\[(?P<timestamp>[^\]]+)\]\s+(?P<level>\w+)\s+--\s+:\s+(?P<msg>.*)') ?? {}
+        . = merge(., parsed)
+        
+        # 3. Extraer métricas clave del mensaje (Criterios del POC)
+        # Extraer PATH: ej. "Started GET /api/v1/users for..."
+        path_match = parse_regex(.msg, r'Started \w+ "(?P<path>[^"]+)"') ?? {}
+        .path = path_match.path || "unknown"
+
+        # Extraer STATUS_CODE y DURATION_MS: ej. "Completed 200 OK in 145ms"
+        perf_match = parse_regex(.msg, r'Completed (?P<status_code>\d{3}) .* in (?P<duration_ms>\d+)ms') ?? {}
+        .status_code = to_int(perf_match.status_code) ?? 0
+        .duration_ms = to_int(perf_match.duration_ms) ?? 0
+      }
+      .metadata.project = "Mercately-SentinelOps"
+
+sinks:
+  loki:
+    type: "loki"
+    inputs: ["ruby_parser"]
+    endpoint: "http://loki-internal:3100"  # DNS interno
+    labels:
+      severity: "{{ level | default('info') }}"
+      app: "ruby-app"
+      env: "prd"
