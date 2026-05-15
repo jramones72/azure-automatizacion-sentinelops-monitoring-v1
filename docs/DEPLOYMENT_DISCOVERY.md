@@ -1,71 +1,33 @@
-# 🔍 Manual de Despliegue: Fase 0 — Descubrimiento (Discovery)
+# SentinelOps - Fase 0: Módulo de Descubrimiento (Discovery)
 
-Este manual detalla los pasos para ejecutar la auditoría inicial de la infraestructura de Azure. El objetivo es identificar brechas de observabilidad (recursos sin tags, sin monitoreo o sin backups) antes de iniciar la implementación.
+El módulo de Discovery (`scripts/discovery.sh`) es el cimiento de SentinelOps. Su objetivo principal es extraer una radiografía exhaustiva de todos los componentes desplegados en la suscripción de Azure, documentar su estado, identificar brechas de configuración e inventariar políticas críticas de observabilidad antes de cualquier intervención técnica.
 
-## 1. Prerrequisitos
+## 🛠️ Arquitectura del Motor de Descubrimiento
 
-### 🔐 Permisos en Azure
-Necesitas una cuenta con permisos de **Lectura** en toda la suscripción. Se recomienda usar un **Service Principal** dedicado.
+El proceso se divide en **10 submódulos** que utilizan consultas a **Azure Resource Graph (KQL)** para un rendimiento inmediato en la extracción de datos de la plataforma.
 
-### 💻 Herramientas Locales
-*   **Azure CLI (`az`)**: Instalado y autenticado.
-*   **jq**: Instalado para procesar los datos del inventario.
-*   **Git Bash**: (Si estás en Windows) para ejecutar los scripts `.sh`.
+1. **Inventario General y Brechas Base (`inventory.json`):** Extrae contadores totales de recursos, separando Máquinas Virtuales, Componentes de Red (incluyendo natGateways), Storage y PaaS.
+2. **Backups (`backups.json`):** Audita el Recovery Services Vault para comprobar el `protectionState` de las VMs. Un estado sin protección levanta alertas inmediatas.
+3. **Alertas de Azure Monitor (`alerts.json`):** Busca en todo el tenant reglas de `metricalerts` y `scheduledqueryrules` para verificar si el entorno tiene notificaciones proactivas activadas.
+4. **Anatomía de Cómputo (`vms_detail.json`):** Extrae metadata profunda de las Máquinas Virtuales: SKU (`vmSize`), SO (`osType`), Etiquetas (`tags`), y detalles de la imagen base.
+5. **Topología de Redes (`networks.json`):** Inventaría VNETs, Subnets, Tablas de Rutas, NSGs, e IPs públicas para visualizar la segmentación.
+6. **Servicios PaaS (`paas.json`):** Descubre componentes como Load Balancers y Cuentas de Almacenamiento.
+7. **FinOps y Azure Advisor (`advisor.json`):** Recopila recomendaciones activas de costos, confiabilidad y seguridad directamente desde Microsoft Advisor.
+8. **Asignaciones de Roles (RBAC) (`rbac.json`):** Exporta los permisos concedidos en la suscripción (`roleAssignments`) identificando quiénes (`User` o `ServicePrincipal`) tienen roles aplicados y sus IDs.
+9. **Generación del Reporte HTML/PDF (`generate_report.js`):** Script de Node.js que unifica todos los JSON. Utiliza un diseño corporativo responsivo (`CSS`) y convierte estructuras aplanadas (`properties_xxx`) a tablas ejecutivas. Convierte el HTML final a PDF mediante **Microsoft Edge Headless**, previniendo problemas de paginación mediante el uso de `page-break-inside: avoid;` a nivel de fila (`tr`).
+10. **Mapeador Arquitectónico Mermaid (`generate_architecture_map.js`):** Escanea las agrupaciones por Resource Group y renderiza un código de diagrama dinámico (`Mermaid`) relacionando VMs, Load Balancers y Cuentas de Almacenamiento lógicamente.
 
----
+## 📦 Artefactos Generados
 
-## 2. Configuración de Acceso
+Cada ejecución (ejecutando `bash scripts/deploy_by_phase.sh 0`) inyectará automáticamente una fecha a los archivos. Todos se almacenan en el directorio `inventory/outputs/`:
 
-Ejecuta los siguientes comandos para preparar la conexión:
+*   `Mercately_Cloud_Assessment_FECHA_HORA_FINAL.pdf`: **(Entregable Principal)** Documento PDF corporativo que consolida el análisis.
+*   `Mercately_Cloud_Assessment_FECHA_HORA.html`: Archivo fuente web con la estructura pura y estilos visuales.
+*   `Mercately_Architecture_Map_FECHA_HORA.md`: Código nativo Mermaid. Puede previsualizarse en VS Code o en el [Mermaid Live Editor](https://mermaid.live).
+*   `*_FECHA_HORA.json`: 10 archivos crudos de datos para ingesta en otros sistemas de inteligencia.
 
-```bash
-# 1. Autenticación interactiva
-az login
+## 🧠 Consideraciones Técnicas Importantes
 
-# 2. Seleccionar la suscripción de Mercately
-az account set --subscription "TU_SUBSCRIPTION_ID"
-
-# 3. Crear Service Principal de solo lectura (Opcional pero recomendado)
-az ad sp create-for-rbac --name "SentinelOps-Discovery" \
-  --role Reader \
-  --scopes /subscriptions/TU_SUBSCRIPTION_ID
-```
-
----
-
-## 3. Ejecución del Descubrimiento
-
-La ejecución se realiza mediante el orquestador de fases:
-
-```bash
-# Navegar a la raíz del proyecto
-cd azure-automatizacion-sentinelops-monitoring-v1
-
-# Ejecutar la Fase 0
-bash scripts/deploy_by_phase.sh 0
-```
-
-### ¿Qué hace este script exactamente?
-1.  **Auditoría KQL:** Ejecuta consultas de *Azure Resource Graph* para encontrar VMs, Storage Accounts, VNets y Event Hubs.
-2.  **Detección de Brechas:** Identifica qué recursos NO tienen etiquetas (*tags*) de gobernanza o no están enviando logs a ninguna parte.
-3.  **Generación de Inventario:** Crea un archivo JSON crudo con todos los datos.
-4.  **Generación de Reporte:** Crea un documento Markdown y un PDF corporativo con el resumen ejecutivo de las brechas.
-
----
-
-## 4. Análisis de Resultados
-
-Al finalizar, el manual te indicará la ruta de salida. Busca los archivos en:
-
-📂 `inventory/outputs/`
-*   📄 `inventory_raw_YYYYMMDD.json`: Datos técnicos completos.
-*   📄 `gaps_report_YYYYMMDD.md`: Resumen de brechas para lectura rápida.
-*   📄 `gaps_report_YYYYMMDD.pdf`: Reporte profesional para entregar a gerencia.
-
-### Ejemplo de hallazgo en el reporte:
-> 🔴 **VM-WEB-PROD-01:** No tiene configurado *Diagnostic Settings*. Los logs no están siendo capturados.
-
----
-
-## 5. Próximos Pasos
-Una vez revisado el reporte de la Fase 0, tienes la "hoja de ruta" de lo que SentinelOps debe remediar. Estás listo para proceder con el **Manual de Fase de Implementación**.
+*   **Aplanamiento de Azure Graph:** Las consultas KQL (ej. `project properties.category`) aplanan los nombres de los nodos JSON cuando se guardan a disco (`properties_category`). Este detalle está gestionado nativamente en el renderizador de Javascript.
+*   **Edge Headless:** La renderización de tablas largas con CSS se realiza a través de MS Edge (`msedge.exe`). Esto soluciona problemas de colapso de memoria de bibliotecas node clásicas en documentos extensos.
+*   **Clean Up:** Se recomienda realizar una purga ocasional en la carpeta `inventory/outputs/` para mantener únicamente la auditoría vigente del mes.

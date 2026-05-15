@@ -148,12 +148,16 @@ El proyecto está organizado de forma modular, separando la configuración de la
  ┃ ┗ 📜 SOFTWARE_INSTALLATION.md
  ┣ 📂 estimacion_costo    # FinOps y Análisis
  ┃ ┗ 📜 SentinelOps-Azure-Cost-Estimate.md
+ ┣ 📂 fases               # Gestión de Proyectos por Etapas
+ ┃ ┣ 📂 fase_1            # Planificación detallada de Fundación
+ ┃ ┃ ┗ 📜 plan_implementacion_fase_1.md
+ ┃ ┗ 📜 roadmap_maestro_sentinelops.md # Guía maestra de las 5 fases
  ┣ 📂 infra               # Código Terraform (Tier 1)
  ┃ ┣ 📂 environments      
  ┃ ┃ ┗ 📂 prod            # Orquestador Principal (main.tf)
  ┃ ┗ 📂 modules           # 9 submódulos independientes (compute, backup, monitoring, etc.)
  ┣ 📂 inventory           # Carpeta generada dinámicamente (Fase 0)
- ┃ ┗ 📂 outputs           # Reportes de brechas en Markdown y PDF corporativo
+ ┃ ┗ 📂 outputs           # Reportes de brechas en Markdown y PDF corporativo (Versión FINAL)
  ┣ 📂 report              # Documentación Ejecutiva y Reportes
  ┃ ┣ 📜 HLD-Azure-SentinelOps.md # Diseño de Alto Nivel (High Level Design)
  ┃ ┗ 📜 deployment_report_*.pdf  # Reporte As-Built (PDF generado dinámicamente)
@@ -366,12 +370,13 @@ Al finalizar, el script te indica exactamente qué ejecutar a continuación. ✅
 
 El despliegue está dividido en **5 fases independientes** para minimizar el riesgo y permitir validaciones en cada etapa.
 
-| Fase | Nombre | Descripción | Comando |
+| Fase | Nombre | Descripción | Estado |
 | :---: | :--- | :--- | :--- |
-| **0** | 🔍 Discovery | Inventario de recursos y detección de brechas (Tags, AMA, Diagnostic Settings). | `bash scripts/deploy_by_phase.sh 0` |
-| **1-2** | 🏗️ Foundation | Creación de VNet, VMs (Vector & Loki), Storage Account y Event Hub. | `bash scripts/deploy_by_phase.sh 1` |
-| **3-4** | 🧠 Intelligence | Activación de alertas Sev0-Sev4, Logic Apps y notificaciones omnicanal. | `bash scripts/deploy_by_phase.sh 3` |
-| **5** | 🛡️ Resilience | Activación del Recovery Services Vault y políticas de backup inmutable. | `bash scripts/deploy_by_phase.sh 5` |
+| **0** | 🔍 Discovery | Inventario profundo, detección de brechas y reporte PDF corporativo en español. | ✅ Completada |
+| **1** | 🏗️ Foundation | Despliegue de Key Vault, Storage, Event Hub y Gobernanza (Tags). | 🟡 En Proceso |
+| **2** | 📥 Ingestion | Instalación de agentes (Vector/AMA) y recolección de logs en servidores. | ⚪ Pendiente |
+| **3-4** | 🧠 Intelligence | Dashboard de Grafana, Loki y Alertas (Telegram, Slack, Alert Rules). | ⚪ Pendiente |
+| **5** | 🛡️ Resilience | Backup inmutable, Snapshots y plan de recuperación ante desastres. | ⚪ Pendiente |
 | **6** | 📦 Software (Tier 2)| Instalación interactiva de Vector y Loki en las VMs vía Azure CLI. | `bash scripts/install_software.sh` |
 | **7** | 📄 Reporte As-Built | Extracción de IPs y generación de PDF ejecutivo del despliegue final. | `bash scripts/generate_final_report.sh` |
 
@@ -390,20 +395,12 @@ bash scripts/deploy_by_phase.sh 0
 ```
 
 > **¿Qué genera la Fase de Discovery?**  
-> El script `discovery.sh` ejecuta consultas de *Azure Resource Graph (KQL)* y genera una carpeta en `inventory/outputs/` con un inventario JSON y un **Reporte de Brechas en Markdown y PDF** (`gaps_report_YYYYMMDD.pdf`).
+> El script `discovery.sh` ejecuta múltiples consultas profundas mediante *Azure Resource Graph (KQL)* y genera una carpeta en `inventory/outputs/` con un inventario completo de recursos, redes, VMs y roles.
 > 
-> **Ejemplo del Reporte Generado:**
-> ```markdown
-> # Reporte de Brechas de Observabilidad - 20260511_143000
-> ## Resumen
-> - Recursos Escaneados: 45
-> - Brechas de Tags: 12
-> - VMs sin AMA: 3
-> - Recursos sin Diagnostic Settings: 5
-> 
-> ## Recomendación
-> Proceder con la remediación de Tags antes de activar las Alertas Sev0/Sev1.
-> ```
+> **Artefactos Principales Generados:**
+> 1. **Cloud Assessment Report (PDF y HTML):** Un documento ejecutivo con tablas detalladas de toda la infraestructura, recomendaciones de Advisor, políticas de Backups, reglas de Azure Monitor y etiquetas de VMs, formateado corporativamente y renderizado de forma nativa a PDF mediante Microsoft Edge Headless (`Mercately_Cloud_Assessment_FECHA_FINAL.pdf`).
+> 2. **Mapa Arquitectónico (Mermaid):** Un diagrama dinámico en código Mermaid (`Mercately_Architecture_Map_FECHA.md`) agrupado por *Resource Groups*, ilustrando conexiones lógicas entre VMs, Redes, Balanceadores de Carga y Storage.
+> 3. **Raw Data (JSONs):** 10 archivos JSON (ej: `networks.json`, `rbac.json`) útiles para ingesta automatizada.
 
 ### 📌 FASE 1-2 — Foundation (Cimientos de la Infraestructura)
 ```bash
@@ -664,7 +661,7 @@ Para una ejecución exitosa, sigue estas guías detalladas:
 
   *SentinelOps — Built with ❤️ for Reliability*
 
-  **Versión:** 1.0.0 (Production Release)  
-  **Fecha de Actualización:** 12 de Mayo de 2026
+  **Versión:** 1.1.0 (Phase 1 Ready)  
+  **Fecha de Actualización:** 15 de Mayo de 2026
 
 </div>
